@@ -189,7 +189,48 @@ describe('StorageService', () => {
             expect(putCalls[0]?.key).toMatch(/^images\/[a-f0-9]+\.txt$/);
             expect(putCalls[0]?.type).toBe('text/plain;charset=utf-8');
             const payload = await res.json() as { url: string };
-            expect(payload.url).toMatch(/^https:\/\/images\.example\.com\/images\/[a-f0-9]+\.txt$/);
+            expect(payload.url).toMatch(/^http:\/\/localhost\/api\/blob\/images\/[a-f0-9]+\.txt$/);
+        });
+
+        it('should prefer forwarded host headers for upload URLs', async () => {
+            const r2Env = createMockEnv({
+                R2_BUCKET: {
+                    put: async (key: string) => ({
+                        key,
+                        version: '1',
+                        size: 4,
+                        etag: 'etag',
+                        httpEtag: 'etag',
+                        uploaded: new Date(),
+                        storageClass: 'Standard',
+                        checksums: {} as R2Checksums,
+                        writeHttpMetadata: () => {},
+                    } as unknown as R2Object),
+                } as unknown as R2Bucket,
+                S3_ACCESS_HOST: 'https://images.example.com' as any,
+                S3_ENDPOINT: '' as any,
+                S3_BUCKET: '' as any,
+                S3_ACCESS_KEY_ID: '',
+                S3_SECRET_ACCESS_KEY: '',
+            });
+
+            const r2App = createAppWithEnv(r2Env, 1);
+            const formData = new FormData();
+            formData.append('key', 'test.txt');
+            formData.append('file', new File(['test'], 'test.txt', { type: 'text/plain' }));
+
+            const res = await r2App.request('https://worker.example.workers.dev/', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'x-forwarded-host': 'cdn.example.com',
+                    'x-forwarded-proto': 'https',
+                },
+            }, r2Env);
+
+            expect(res.status).toBe(200);
+            const payload = await res.json() as { url: string };
+            expect(payload.url).toMatch(/^https:\/\/cdn\.example\.com\/api\/blob\/images\/[a-f0-9]+\.txt$/);
         });
 
         it('should return an /api/blob URL when R2 is configured without S3_ACCESS_HOST', async () => {

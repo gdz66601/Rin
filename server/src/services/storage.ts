@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppContext } from "../core/hono-types";
 import { profileAsync } from "../core/server-timing";
-import { getStorageObject, putStorageObject } from "../utils/storage";
+import { getRequestBaseUrl, getStorageObject, putStorageObject } from "../utils/storage";
 
 function buf2hex(buffer: ArrayBuffer) {
     return [...new Uint8Array(buffer)]
@@ -35,7 +35,7 @@ export function StorageService(): Hono {
         const hashkey = `${hash}.${suffix}`;
         
         try {
-            const result = await profileAsync(c, 'storage_put', () => putStorageObject(env, hashkey, file, file.type, new URL(c.req.url).origin));
+            const result = await profileAsync(c, 'storage_put', () => putStorageObject(env, hashkey, file, file.type, getRequestBaseUrl(c.req.raw)));
             return c.json({ url: result.url });
         } catch (e: any) {
             console.error(e.message);
