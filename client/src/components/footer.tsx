@@ -8,6 +8,8 @@ import { useTranslation } from "react-i18next";
 import { buildLoginPath, HIDDEN_LOGIN_REDIRECT } from "../utils/auth-redirect";
 
 type ThemeMode = 'light' | 'dark' | 'system';
+const shouldShowGithubInfo = !import.meta.env.PROD;
+
 function Footer() {
     const { t } = useTranslation()
     const [, setLocation] = useLocation()
@@ -102,7 +104,15 @@ function Footer() {
                             setDoubleClickTimes(doubleClickTimes + 1)
                         }
                     }}>
-                        © {new Date().getFullYear()} Powered by <a className='hover:underline' href="https://github.com/openRin/Rin" target="_blank">Rin</a>
+                        © {new Date().getFullYear()}
+                        {shouldShowGithubInfo && (
+                            <>
+                                {" "}Powered by{" "}
+                                <a className='hover:underline' href="https://github.com/openRin/Rin" target="_blank" rel="noreferrer">
+                                    Rin
+                                </a>
+                            </>
+                        )}
                     </span>
                     {config.getBoolean('rss') && <>
                         <Spliter />
