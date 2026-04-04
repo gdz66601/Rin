@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppContext } from "../core/hono-types";
 import { profileAsync } from "../core/server-timing";
 import { path_join } from "../utils/path";
-import { getStorageObject, getStoragePublicUrl, putStorageObjectAtKey } from "../utils/storage";
+import { getRequestBaseUrl, getStorageObject, getStoragePublicUrl, putStorageObjectAtKey } from "../utils/storage";
 
 // @see https://developers.cloudflare.com/images/url-format#supported-formats-and-limitations
 export const FAVICON_ALLOWED_TYPES: { [key: string]: string } = {
@@ -168,7 +168,7 @@ export function FaviconService(): Hono {
                 file
             ));
 
-            const originFaviconUrl = getStoragePublicUrl(env, originFaviconKey, new URL(c.req.url).origin);
+            const originFaviconUrl = getStoragePublicUrl(env, originFaviconKey, getRequestBaseUrl(c.req.raw));
             const imageRequest = new Request(originFaviconUrl, {
                 headers: c.req.raw.headers,
             });
@@ -198,7 +198,7 @@ export function FaviconService(): Hono {
                 new Uint8Array(arrayBuffer)
             ));
 
-            return c.json({ url: getStoragePublicUrl(env, faviconKey, new URL(c.req.url).origin) });
+            return c.json({ url: getStoragePublicUrl(env, faviconKey, getRequestBaseUrl(c.req.raw)) });
         } catch (error) {
             if (error instanceof Error) {
                 c.status(500);

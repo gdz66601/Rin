@@ -104,7 +104,7 @@ async function handleFeed(c: AppContext, fileName: string) {
     // Generate feed in real-time (fallback or primary mode)
     try {
         console.log(`[RSS] Generating ${fileName} in real-time...`);
-        const frontendUrl = new URL(c.req.url).origin;
+        const frontendUrl = getRequestBaseUrl(c.req.raw);
         const feed = await profileAsync(c, 'rss_generate_feed', () => generateFeed(env, db, frontendUrl, c));
         
         let content: string;

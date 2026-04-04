@@ -72,6 +72,32 @@ function buildBlobUrl(storageKey: string, baseUrl?: string) {
   return `${trimTrailingSlash(baseUrl)}${path}`;
 }
 
+function readForwardedPair(value: string, key: string) {
+  const match = value.match(new RegExp(`${key}=([^;,$]+)`, "i"));
+  return match?.[1]?.replace(/^"|"$/g, "");
+}
+
+export function getRequestBaseUrl(request: Request) {
+  const url = new URL(request.url);
+  const forwarded = request.headers.get("forwarded");
+  const forwardedHost = forwarded ? readForwardedPair(forwarded, "host") : null;
+  const forwardedProto = forwarded ? readForwardedPair(forwarded, "proto") : null;
+  const host = forwardedHost
+    || request.headers.get("x-forwarded-host")
+    || request.headers.get("x-original-host")
+    || request.headers.get("host");
+
+  if (!host) {
+    return url.origin;
+  }
+
+  const proto = forwardedProto
+    || request.headers.get("x-forwarded-proto")
+    || url.protocol.replace(/:$/, "");
+
+  return `${proto}://${host}`;
+}
+
 function createStorageResponse(object: R2ObjectBody | R2Object, body?: BodyInit | null) {
   const headers = new Headers();
   object.writeHttpMetadata(headers);
@@ -145,11 +171,15 @@ export async function headStorageObject(env: Env, storageKey: string): Promise<R
 }
 
 export function getStoragePublicUrl(env: Env, storageKey: string, baseUrl?: string) {
+  if (baseUrl) {
+    return buildBlobUrl(storageKey, baseUrl);
+  }
+
   if (env.S3_ACCESS_HOST) {
     return `${trimTrailingSlash(env.S3_ACCESS_HOST)}/${storageKey}`;
   }
 
-  return buildBlobUrl(storageKey, baseUrl);
+  return buildBlobUrl(storageKey);
 }
 
 export async function putStorageObject(
